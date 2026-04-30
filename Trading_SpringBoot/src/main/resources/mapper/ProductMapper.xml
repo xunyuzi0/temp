@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.xunyu.mapper.ProductMapper">
+
+    <!-- 增 -->
+    <insert id="save">
+        INSERT INTO product (product_name, detail, cover_list, category_id,
+                             user_id, inventory, price, newness, is_bargain,
+                             create_time)
+        VALUES (#{productName}, #{detail}, #{coverList}, #{categoryId},
+                #{userId}, #{inventory}, #{price}, #{newness}, #{isBargain},
+                #{createTime})
+    </insert>
+
+    <!-- 删 -->
+    <delete id="batchDelete" parameterType="list">
+        DELETE FROM product WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 改 -->
+    <update id="update">
+        UPDATE product
+        <set>
+            <if test="productName != null and productName != ''">
+                product_name = #{productName},
+            </if>
+            <if test="detail != null and detail != ''">
+                detail = #{detail},
+            </if>
+            <if test="coverList != null and coverList != ''">
+                cover_list = #{coverList},
+            </if>
+            <if test="categoryId != null">
+                category_id = #{categoryId},
+            </if>
+            <if test="inventory != null">
+                inventory = #{inventory},
+            </if>
+            <if test="price != null">
+                price = #{price},
+            </if>
+            <if test="newness != null">
+                newness = #{newness},
+            </if>
+            <if test="isBargain != null">
+                is_bargain = #{isBargain},
+            </if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 查 -->
+    <select id="query" resultMap="BaseResultMap">
+        SELECT
+        p.*,
+        u.user_name,
+        u.user_avatar,
+        c.category_name,
+        COALESCE(star_stats.star_num, 0) as star_num,
+        COALESCE(view_stats.view_num, 0) as view_num,
+        COALESCE(want_stats.want_num, 0) as want_num
+        FROM product p
+        LEFT JOIN user u ON u.id = p.user_id
+        LEFT JOIN category c ON c.id = p.category_id
+        LEFT JOIN (
+        SELECT
+        product_id,
+        COUNT(DISTINCT user_id) as star_num
+        FROM interaction
+        WHERE type = 1
+        GROUP BY product_id
+        ) star_stats ON star_stats.product_id = p.id
+        LEFT JOIN (
+        SELECT
+        product_id,
+        COUNT(DISTINCT user_id) as view_num
+        FROM interaction
+        WHERE type = 2
+        GROUP BY product_id
+        ) view_stats ON view_stats.product_id = p.id
+        LEFT JOIN (
+        SELECT
+        product_id,
+        COUNT(DISTINCT user_id) as want_num
+        FROM interaction
+        WHERE type = 3
+        GROUP BY product_id
+        ) want_stats ON want_stats.product_id = p.id
+        <where>
+            <if test="id != null">
+                AND p.id = #{id}
+            </if>
+            <if test="productName != null and productName != ''">
+                AND p.product_name LIKE concat('%',#{productName},'%')
+            </if>
+            <if test="categoryId != null">
+                AND p.category_id = #{categoryId}
+            </if>
+            <if test="userId != null">
+                AND p.user_id = #{userId}
+            </if>
+            <if test="userName != null">
+                AND u.user_name LIKE concat('%',#{userName},'%')
+            </if>
+            <if test="newness != null">
+                AND newness = #{newness}
+            </if>
+            <if test="isBargain != null">
+                AND p.is_bargain = #{isBargain}
+            </if>
+            <if test="startTime != null and endTime != null">
+                AND p.create_time BETWEEN #{startTime} AND #{endTime}
+            </if>
+        </where>
+        <choose>
+            <when test="isRandom != null and isRandom == true">
+                ORDER BY RAND()
+            </when>
+            <otherwise>
+                ORDER BY p.id DESC
+            </otherwise>
+        </choose>
+        <if test="current != null and size != null">
+            LIMIT #{current},#{size}
+        </if>
+    </select>
+
+    <!-- 根据用户互动行为查询商品 -->
+    <select id="queryByUserInteraction" resultMap="BaseResultMap">
+        SELECT
+        p.*,
+        u.user_name,
+        u.user_avatar,
+        c.category_name,
+        i.type as interaction_type,
+        i.create_time as interaction_time,
+        -- 添加统计人数字段
+        COALESCE(star_stats.star_num, 0) as star_num,
+        COALESCE(view_stats.view_num, 0) as view_num,
+        COALESCE(want_stats.want_num, 0) as want_num
+        FROM
+        interaction i
+        INNER JOIN
+        product p ON i.product_id = p.id
+        LEFT JOIN
+        user u ON u.id = p.user_id
+        LEFT JOIN
+        category c ON c.id = p.category_id
+        -- 添加三种人数的统计
+        LEFT JOIN (
+        SELECT
+        product_id,
+        COUNT(DISTINCT user_id) as star_num
+        FROM interaction
+        WHERE type = 1
+        GROUP BY product_id
+        ) star_stats ON star_stats.product_id = p.id
+        LEFT JOIN (
+        SELECT
+        product_id,
+        COUNT(DISTINCT user_id) as view_num
+        FROM interaction
+        WHERE type = 2
+        GROUP BY product_id
+        ) view_stats ON view_stats.product_id = p.id
+        LEFT JOIN (
+        SELECT
+        product_id,
+        COUNT(DISTINCT user_id) as want_num
+        FROM interaction
+        WHERE type = 3
+        GROUP BY product_id
+        ) want_stats ON want_stats.product_id = p.id
+        <where>
+            <!-- 互动用户ID -->
+            i.user_id = #{userId}
+            <!-- 互动类型 -->
+            <if test="type != null">
+                AND i.type = #{type}
+            </if>
+            <!-- 根据商品名称筛选 -->
+            <if test="productName != null and productName != ''">
+                AND p.product_name LIKE CONCAT('%', #{productName}, '%')
+            </if>
+            <!-- 根据商品分类筛选 -->
+            <if test="categoryId != null">
+                AND p.category_id = #{categoryId}
+            </if>
+            <!-- 根据新旧筛选 -->
+            <if test="newness != null">
+                AND newness = #{newness}
+            </if>
+            <!-- 是否支持砍价 -->
+            <if test="isBargain != null">
+                AND p.is_bargain = #{isBargain}
+            </if>
+            <!-- 互动时间范围筛选 -->
+            <if test="startTime != null and endTime != null">
+                AND i.create_time BETWEEN #{startTime} AND #{endTime}
+            </if>
+            <!-- 被互动商品ID -->
+            <if test="productId != null">
+                AND i.product_id = #{productId}
+            </if>
+        </where>
+        <!-- 排序：默认按互动时间倒序（最近互动的在前） -->
+        ORDER BY i.create_time DESC
+    </select>
+
+    <!--满足分页条件的数据总项-->
+    <select id="queryCount" resultType="integer">
+        SELECT COUNT(*)
+        FROM product p
+        LEFT JOIN user u ON u.id = p.user_id
+        <where>
+            <if test="id != null">
+                AND p.id = #{id}
+            </if>
+            <if test="productName != null and productName != ''">
+                AND p.product_name LIKE concat('%',#{productName},'%')
+            </if>
+            <if test="categoryId != null">
+                AND p.category_id = #{categoryId}
+            </if>
+            <if test="userId != null">
+                AND p.user_id = #{userId}
+            </if>
+            <if test="userName != null">
+                AND u.user_name LIKE concat('%',#{userName},'%')
+            </if>
+            <if test="newness != null">
+                AND newness = #{newness}
+            </if>
+            <if test="isBargain != null">
+                AND p.is_bargain = #{isBargain}
+            </if>
+            <if test="startTime != null and endTime != null">
+                AND p.create_time BETWEEN #{startTime} AND #{endTime}
+            </if>
+        </where>
+    </select>
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="cn.xunyu.pojo.vo.ProductVO">
+        <id column="id" property="id"/>
+        <result column="product_Name" property="productName"/>
+        <result column="detail" property="detail"/>
+        <result column="cover_list" property="coverList"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="user_id" property="userId"/>
+        <result column="inventory" property="inventory"/>
+        <result column="price" property="price"/>
+        <result column="newness" property="newness"/>
+        <result column="is_bargain" property="isBargain"/>
+        <result column="create_time" property="createTime"/>
+        <result column="user_name" property="userName"/>
+        <result column="user_avatar" property="userAvatar"/>
+        <result column="category_name" property="categoryName"/>
+        <result column="interaction_type" property="interactionType"/>
+        <result column="interaction_time" property="interactionTime"/>
+        <result column="star_num" property="starNum"/>
+        <result column="view_num" property="viewNum"/>
+        <result column="want_num" property="wantNum"/>
+    </resultMap>
+
+</mapper>

@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.xunyu.mapper.MessageMapper">
+
+    <!-- 增 -->
+    <insert id="save">
+        INSERT INTO message (to_user_id, from_user_id, content, is_read, create_time)
+        VALUES (#{toUserId}, #{fromUserId}, #{content}, #{isRead}, #{createTime})
+    </insert>
+
+    <!-- 删 -->
+    <delete id="batchDelete" parameterType="list">
+        DELETE FROM message WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 改,某条消息 -->
+    <update id="setRead">
+        UPDATE message SET is_read = true WHERE  id = #{id}
+    </update>
+
+    <!-- 改,所有消息 -->
+    <update id="setAllRead">
+        UPDATE message SET is_read = true WHERE  to_user_id = #{toUserId}
+    </update>
+
+    <!-- 查 -->
+    <!--分页查询-->
+    <select id="query" resultMap="BaseResultMap">
+        SELECT
+        m.id,
+        m.to_user_id,
+        m.from_user_id,
+        m.content,
+        m.is_read,
+        m.create_time,
+        <!-- 用户表字段 -->
+        msgToUser.user_name AS to_user_name,
+        msgToUser.user_avatar AS to_user_avatar,
+        msgFromUser.user_name AS from_user_name,
+        msgFromUser.user_avatar AS from_user_avatar
+        FROM message m
+        <!-- 关键：关联用户表 -->
+        LEFT JOIN user msgToUser ON msgToUser.id = m.to_user_id
+        LEFT JOIN user msgFromUser ON msgFromUser.id = m.from_user_id
+        <where>
+            <if test="toUserId != null">
+                AND m.to_user_id LIKE concat('%',#{toUserId},'%')
+            </if>
+            <if test="toUserName != null">
+                AND msgToUser.user_name LIKE concat('%',#{toUserName},'%')
+            </if>
+            <if test="fromUserName != null">
+                AND msgFromUser.user_name LIKE concat('%',#{fromUserName},'%')
+            </if>
+            <if test="content != null">
+                AND m.content = #{content}
+            </if>
+            <if test="isRead != null">
+                AND m.is_read = #{isRead}
+            </if>
+            <if test="startTime != null and endTime != null">
+                AND m.create_time BETWEEN #{startTime} AND #{endTime}
+            </if>
+        </where>
+        ORDER BY m.id DESC
+        <!-- 适配分页查询 -->
+        <if test="current != null and size != null">
+            LIMIT #{size} OFFSET #{current}
+        </if>
+    </select>
+
+    <!--满足分页条件的数据总项-->
+    <select id="queryCount" resultType="integer">
+        SELECT COUNT(*)
+        FROM message m
+        LEFT JOIN user msgToUser ON msgToUser.id = m.to_user_id
+        LEFT JOIN user msgFromUser ON msgFromUser.id = m.from_user_id
+        <where>
+            <if test="toUserId != null">
+                AND m.to_user_id LIKE concat('%',#{toUserId},'%')
+            </if>
+            <if test="toUserName != null">
+                AND msgToUser.user_name LIKE concat('%',#{toUserName},'%')
+            </if>
+            <if test="fromUserName != null">
+                AND msgFromUser.user_name LIKE concat('%',#{fromUserName},'%')
+            </if>
+            <if test="content != null">
+                AND m.content = #{content}
+            </if>
+            <if test="isRead != null">
+                AND m.is_read = #{isRead}
+            </if>
+            <if test="startTime != null and endTime != null">
+                AND m.create_time BETWEEN #{startTime} AND #{endTime}
+            </if>
+        </where>
+    </select>
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="cn.xunyu.pojo.vo.MessageVO">
+        <id column="id" property="id"/>
+        <result column="to_user_id" property="toUserId"/>
+        <result column="to_user_name" property="toUserName"/>
+        <result column="to_user_avatar" property="toUserAvatar"/>
+        <result column="from_user_id" property="fromUserId"/>
+        <result column="from_user_name" property="fromUserName"/>
+        <result column="from_user_avatar" property="fromUserAvatar"/>
+        <result column="content" property="content"/>
+        <result column="is_read" property="isRead"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+</mapper>

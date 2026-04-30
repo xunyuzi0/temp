@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.xunyu.mapper.CategoryMapper">
+
+    <!-- 增 -->
+    <insert id="save">
+        INSERT INTO category (category_name, is_Use)
+        VALUES (#{categoryName}, #{isUse})
+    </insert>
+
+    <!-- 删 -->
+    <delete id="batchDelete" parameterType="list">
+        DELETE FROM category WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 改 -->
+    <update id="update">
+        UPDATE category
+        <set>
+            <if test="categoryName != null and categoryName != ''">
+                category_name = #{categoryName},
+            </if>
+            <if test="isUse != null">
+                is_use = #{isUse},
+            </if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 查 -->
+    <select id="query" resultMap="BaseResultMap">
+        SELECT c.*
+        FROM category c
+        <where>
+            <if test="categoryName != null and categoryName != ''">
+                AND c.category_name LIKE concat('%',#{categoryName},'%')
+            </if>
+            <if test="isUse != null">
+                AND c.is_use = #{isUse}
+            </if>
+        </where>
+        ORDER BY c.id DESC
+        <!-- 适配分页查询 -->
+        <if test="current != null and size != null">
+            LIMIT #{size} OFFSET #{current}
+        </if>
+    </select>
+
+    <!--满足分页条件的数据总项-->
+    <select id="queryCount" resultType="integer">
+        SELECT COUNT(*)
+        FROM category c
+        <where>
+            <if test="categoryName != null and categoryName != ''">
+                AND c.category_name LIKE concat('%',#{categoryName},'%')
+            </if>
+            <if test="isUse != null">
+                AND c.is_use = #{isUse}
+            </if>
+        </where>
+    </select>
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="cn.xunyu.pojo.entity.Category">
+        <id column="id" property="id"/>
+        <result column="category_name" property="categoryName"/>
+        <result column="is_use" property="isUse"/>
+    </resultMap>
+
+</mapper>

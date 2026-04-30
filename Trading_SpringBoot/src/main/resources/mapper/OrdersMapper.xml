@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.xunyu.mapper.OrdersMapper">
+
+    <!-- 增 -->
+    <insert id="save">
+        INSERT INTO orders (code, detail, buy_user_id, sell_user_id, product_id,
+                            buy_number, buy_price, trade_status,
+                            trade_time, refund_status, refund_time,
+                            refund_confirm, refund_confirm_time, create_time,
+                            address_id, receiver_name, receiver_phone, address_snapshot)
+        VALUES (#{code}, #{detail}, #{buyUserId}, #{sellUserId}, #{productId},
+                #{buyNumber}, #{buyPrice}, #{tradeStatus},
+                #{tradeTime}, #{refundStatus}, #{refundTime},
+                #{refundConfirm}, #{refundConfirmTime}, #{createTime},
+                #{addressId}, #{receiverName}, #{receiverPhone}, #{addressSnapshot})
+    </insert>
+
+    <!-- 删 -->
+    <delete id="batchDelete" parameterType="list">
+        DELETE FROM orders WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 改 -->
+    <update id="update">
+        UPDATE orders
+        <set>
+            <if test="detail != null and detail != ''">
+                detail = #{detail},
+            </if>
+            <if test="buyNumber != null">
+                buy_number = #{buyNumber},
+            </if>
+            <if test="buyPrice != null">
+                buy_price = #{buyPrice},
+            </if>
+            <if test="tradeStatus != null">
+                trade_status = #{tradeStatus},
+            </if>
+            <if test="tradeTime != null">
+                trade_time = #{tradeTime},
+            </if>
+            <if test="refundStatus != null">
+                refund_status = #{refundStatus},
+            </if>
+            <if test="refundTime != null">
+                refund_time = #{refundTime},
+            </if>
+            <if test="refundConfirm != null">
+                refund_confirm = #{refundConfirm},
+            </if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 查 -->
+    <select id="query" resultMap="BaseResultMap">
+        SELECT o.*,
+        buyer.user_name AS buy_user_name,
+        buyer.user_avatar AS buy_user_avatar,
+        seller.user_name AS sell_user_name,
+        seller.user_avatar AS sell_user_avatar,
+        p.product_name,
+        p.cover_list AS product_cover
+        FROM orders o
+        LEFT JOIN user buyer ON buyer.id = o.buy_user_id
+        LEFT JOIN user seller ON seller.id = o.sell_user_id
+        LEFT JOIN product p ON p.id = o.product_id
+        <where>
+            <if test="code != null and code != ''">
+                AND o.code LIKE concat('%', #{code}, '%')
+            </if>
+            <if test="detail != null and detail != ''">
+                AND o.detail LIKE concat('%', #{detail}, '%')
+            </if>
+            <if test="buyUserId != null">
+                AND o.buy_user_id = #{buyUserId}
+            </if>
+            <if test="buyUserName != null">
+                AND buyer.user_name = #{buyUserName}
+            </if>
+            <if test="sellUserId != null">
+                AND o.sell_user_id = #{sellUserId}
+            </if>
+            <if test="sellUserId != null">
+                AND seller.user_name = #{sellUserName}
+            </if>
+            <if test="productId != null">
+                AND o.product_id = #{productId}
+            </if>
+            <if test="productName != null">
+                AND p.product_name LIKE concat('%', #{productName}, '%')
+            </if>
+            <if test="tradeStatus != null">
+                AND o.trade_status = #{tradeStatus}
+            </if>
+            <if test="refundStatus != null">
+                AND o.refund_status = #{refundStatus}
+            </if>
+            <if test="refundConfirm != null">
+                AND o.refund_confirm = #{refundConfirm}
+            </if>
+            <if test="startTime != null and endTime != null">
+                o.create_time BETWEEN #{startTime} AND #{endTime}
+            </if>
+        </where>
+        ORDER BY o.id DESC
+        <!-- 适配分页查询 -->
+        <if test="current != null and size != null">
+            LIMIT #{size} OFFSET #{current}
+        </if>
+    </select>
+
+    <!-- 用户买入订单查询 -->
+    <select id="queryByUserBuy" resultMap="BaseResultMap">
+        SELECT o.*,
+        buyer.user_name AS buy_user_name,
+        buyer.user_avatar AS buy_user_avatar,
+        seller.user_name AS sell_user_name,
+        seller.user_avatar AS sell_user_avatar,
+        p.product_name,
+        p.cover_list AS product_cover
+        FROM orders o
+        LEFT JOIN user buyer ON buyer.id = o.buy_user_id
+        LEFT JOIN user seller ON seller.id = o.sell_user_id
+        LEFT JOIN product p ON p.id = o.product_id
+        <where>
+            <!-- 查询指定用户的买入订单 -->
+            o.buy_user_id = #{buyUserId}
+            <if test="code != null and code != ''">
+                AND o.code LIKE concat('%', #{code}, '%')
+            </if>
+            <if test="detail != null and detail != ''">
+                AND o.detail LIKE concat('%', #{detail}, '%')
+            </if>
+            <if test="productId != null">
+                AND o.product_id = #{productId}
+            </if>
+            <if test="tradeStatus != null">
+                AND o.trade_status = #{tradeStatus}
+            </if>
+            <if test="refundStatus != null">
+                AND o.refund_status = #{refundStatus}
+            </if>
+            <if test="refundConfirm != null">
+                AND o.refund_confirm = #{refundConfirm}
+            </if>
+        </where>
+        ORDER BY o.id DESC
+        <!-- 适配分页查询 -->
+        <if test="current != null and size != null">
+            LIMIT #{size} OFFSET #{current}
+        </if>
+    </select>
+
+    <!-- 用户卖出订单查询 -->
+    <select id="queryByUserSell" resultMap="BaseResultMap">
+        SELECT o.*,
+        buyer.user_name AS buy_user_name,
+        buyer.user_avatar AS buy_user_avatar,
+        seller.user_name AS sell_user_name,
+        seller.user_avatar AS sell_user_avatar,
+        p.product_name,
+        p.cover_list AS product_cover
+        FROM orders o
+        LEFT JOIN user buyer ON buyer.id = o.buy_user_id
+        LEFT JOIN user seller ON seller.id = o.sell_user_id
+        LEFT JOIN product p ON p.id = o.product_id
+        <where>
+            <!-- 查询指定用户的卖出订单 -->
+            o.sell_user_id = #{sellUserId}
+            <if test="code != null and code != ''">
+                AND o.code LIKE concat('%', #{code}, '%')
+            </if>
+            <if test="detail != null and detail != ''">
+                AND o.detail LIKE concat('%', #{detail}, '%')
+            </if>
+            <if test="productId != null">
+                AND o.product_id = #{productId}
+            </if>
+            <if test="tradeStatus != null">
+                AND o.trade_status = #{tradeStatus}
+            </if>
+            <if test="refundStatus != null">
+                AND o.refund_status = #{refundStatus}
+            </if>
+            <if test="refundConfirm != null">
+                AND o.refund_confirm = #{refundConfirm}
+            </if>
+        </where>
+        ORDER BY o.id DESC
+        <!-- 适配分页查询 -->
+        <if test="current != null and size != null">
+            LIMIT #{size} OFFSET #{current}
+        </if>
+    </select>
+
+    <!-- 满足分页条件的数据总项 -->
+    <select id="queryCount" resultType="integer">
+        SELECT COUNT(*)
+        FROM orders o
+        LEFT JOIN user buyer ON buyer.id = o.buy_user_id
+        LEFT JOIN user seller ON seller.id = o.sell_user_id
+        LEFT JOIN product p ON p.id = o.product_id
+        <where>
+            <if test="code != null and code != ''">
+                AND o.code LIKE concat('%', #{code}, '%')
+            </if>
+            <if test="detail != null and detail != ''">
+                AND o.detail LIKE concat('%', #{detail}, '%')
+            </if>
+            <if test="buyUserId != null">
+                AND o.buy_user_id = #{buyUserId}
+            </if>
+            <if test="sellUserId != null">
+                AND o.sell_user_id = #{sellUserId}
+            </if>
+            <if test="productId != null">
+                AND o.product_id = #{productId}
+            </if>
+            <if test="tradeStatus != null">
+                AND o.trade_status = #{tradeStatus}
+            </if>
+            <if test="refundStatus != null">
+                AND o.refund_status = #{refundStatus}
+            </if>
+            <if test="refundConfirm != null">
+                AND o.refund_confirm = #{refundConfirm}
+            </if>
+            <if test="startTime != null and endTime != null">
+                o.create_time BETWEEN #{startTime} AND #{endTime}
+            </if>
+        </where>
+    </select>
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="cn.xunyu.pojo.vo.OrdersVO">
+        <!-- 订单表映射 -->
+        <id column="id" property="id"/>
+        <result column="code" property="code"/>
+        <result column="detail" property="detail"/>
+        <result column="buy_user_id" property="buyUserId"/>
+        <result column="sell_user_id" property="sellUserId"/>
+        <result column="product_id" property="productId"/>
+        <result column="buy_number" property="buyNumber"/>
+        <result column="buy_price" property="buyPrice"/>
+        <result column="trade_status" property="tradeStatus"/>
+        <result column="trade_time" property="tradeTime"/>
+        <result column="refund_status" property="refundStatus"/>
+        <result column="refund_time" property="refundTime"/>
+        <result column="refund_confirm" property="refundConfirm"/>
+        <result column="refund_confirm_time" property="refundConfirmTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="receiver_name" property="receiverName"/>
+        <result column="receiver_phone" property="receiverPhone"/>
+        <result column="address_snapshot" property="addressSnapshot"/>
+        <!-- 买家和卖家信息映射 -->
+        <result column="buy_user_name" property="buyUserName"/>
+        <result column="buy_user_avatar" property="buyUserAvatar"/>
+        <result column="sell_user_name" property="sellUserName"/>
+        <result column="sell_user_avatar" property="sellUserAvatar"/>
+        <!-- 商品信息映射 -->
+        <result column="product_name" property="productName"/>
+        <result column="product_cover" property="productCover"/>
+    </resultMap>
+
+</mapper>

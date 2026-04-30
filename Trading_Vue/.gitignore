@@ -1,0 +1,55 @@
+# 依赖目录
+node_modules/
+.npm
+.yarn/
+.pnpm/
+
+# 构建输出目录
+dist/
+build/
+
+# 本地开发环境
+.env.local
+.env.*.local
+
+# 日志文件
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# 编辑器目录
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 系统文件
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# 测试相关
+/coverage
+*.lcov
+
+# 缓存文件
+.vuepress/.cache/
+.vuepress/.temp/
+
+# 临时文件
+*.tmp
+*.temp
+
+# 运行时数据
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# 自定义目录
+.nyc_output
